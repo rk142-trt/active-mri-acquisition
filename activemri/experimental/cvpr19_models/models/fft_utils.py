@@ -4,9 +4,19 @@
 # LICENSE file in the root directory of this source tree.
 
 import torch
+import torch.fft # noqa : F401
 import torch.nn as nn
 import torch.nn.functional as F
 
+def _legacy_fft2(x, normalized=False):
+# Replacement for the removed call torch.fft(x, 2, normalized=normalized).
+# On torch 1.7, importing the torch.fft module (which fastmri does) replaces the
+# torch.fft function, so the old call raises "'module' object is not callable".
+# x has shape (..., H, W, 2) with the last dim holding real and imaginary parts.
+
+    z = torch.view_as_complex(x.contiguous())
+    z = torch.fft.fftn(z, dim=(-2, -1), norm="ortho" if normalized else "backward")
+    return torch.view_as_real(z)
 
 def roll(x, shift, dim):
     if isinstance(shift, (tuple, list)):
@@ -65,7 +75,7 @@ def fft(x, normalized=False, shift=False):
     x = x.permute(0, 2, 3, 1)
     if shift:
         x = fftshift(x, dim=(1, 2))
-    y = torch.fft(x, 2, normalized=normalized)
+    y = _legacy_fft2(x, normalized=normalized)
     return y.permute(0, 3, 1, 2)
 
 
