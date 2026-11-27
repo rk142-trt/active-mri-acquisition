@@ -1,0 +1,13 @@
+{
+  "data_seed": 1,
+  "mode": "val",
+  "name": "step0_random1_s25",
+  "num_parallel_episodes": 8,
+  "policy": {
+    "kind": "random",
+    "seed": 1
+  },
+  "run_seed": 1,
+  "setting": "s25",
+  "split": "val_sub10"
+}

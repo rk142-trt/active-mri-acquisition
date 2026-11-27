@@ -1,0 +1,12 @@
+{
+  "data_seed": 1,
+  "mode": "test",
+  "name": "smoke_lth_s15",
+  "num_parallel_episodes": 8,
+  "policy": {
+    "kind": "lowtohigh"
+  },
+  "run_seed": 1,
+  "setting": "s15",
+  "split": "smoke2"
+}

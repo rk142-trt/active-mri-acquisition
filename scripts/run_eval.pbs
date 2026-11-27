@@ -1,0 +1,29 @@
+#!/bin/bash
+#PBS -N eval
+#PBS -l select=1:ncpus=4:mem=32gb:ngpus=1:gpu_type=L40S
+#PBS -l walltime=04:00:00
+
+# Runs one evaluation config on one L40S GPU. Submit from ~/logs so the job logs stay
+# out of the repository. The job name and walltime can be set on the qsub line.
+#
+# Step 0 (released policy and random, three settings):
+#   for f in ~/active-mri-acquisition/configs/study/step0/*.json; do
+#     n=$(basename $f .json)
+#     qsub -N "s0${n#step0}" -v CONFIG=configs/study/step0/$n.json \
+#       ~/active-mri-acquisition/scripts/run_eval.pbs
+#   done
+#
+# Smoke test:
+#   for n in smoke_lth_s15 smoke_rel_s15; do
+#     qsub -N $n -l walltime=01:30:00 -v CONFIG=configs/study/smoke/$n.json \
+#       ~/active-mri-acquisition/scripts/run_eval.pbs
+#   done
+
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate mri-rl
+cd ~/active-mri-acquisition
+
+echo "START $CONFIG $(date)"
+nvidia-smi --query-gpu=name --format=csv
+python -m study.evaluate $CONFIG
+echo "END $CONFIG $(date)"
