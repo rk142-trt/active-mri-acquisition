@@ -1,0 +1,22 @@
+#!/bin/bash
+#PBS -N train
+#PBS -l select=1:ncpus=4:mem=64gb:ngpus=1:gpu_type=L40S
+#PBS -l walltime=40:00:00
+
+# Trains one policy on one L40S GPU. Snapshots, train.log and manifest.json go to
+# ~/checkpoints/<name>/, outside the repository. Submit from ~/logs:
+#
+#   qsub -N S15_seed1 -v CONFIG=configs/study/train/S15_seed1.json \
+#     ~/active-mri-acquisition/scripts/run_train.pbs
+#
+# Smoke test of the training code (300 steps): add -l walltime=01:00:00 and use
+# CONFIG=configs/study/smoke/smoke_train_s15.json.
+
+source ~/miniforge3/etc/profile.d/conda.sh
+conda activate mri-rl
+cd ~/active-mri-acquisition
+
+echo "START $CONFIG $(date)"
+nvidia-smi --query-gpu=name --format=csv
+python -m study.train $CONFIG
+echo "END $CONFIG $(date)"

@@ -112,7 +112,7 @@ def run(cfg, env, policy, out_dir, max_batches=None, log=print):
     manifest = {
         "config": cfg,
         "git_commit": _git("rev-parse", "HEAD"),
-        "uncommitted_changes": bool(_git("status", "--porcelain")),
+        "uncommitted_changes": bool(_git("status", "--porcelain", "--untracked-files=no")),
         "host": socket.gethostname(),
         "pbs_job_id": os.environ.get("PBS_JOBID"),
         "run_time_seconds": round(time.time() - start),
