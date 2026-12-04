@@ -6,15 +6,17 @@ Run from the repository root:
 The training loop is upstream's `activemri.baselines.DDQNTrainer`, unchanged. What differs,
 all set from the config: the setting (L, T) of the environment, seeding of python, numpy
 and torch (upstream seeds only the data order), weights-only snapshots, and no
-replay-buffer file at the end (it would be tens of GB).
+replay-buffer file at the end (it would be tens of GB). Condition M lists two settings; the
+environment then switches between them from episode to episode (see study/mixed.py).
 
 Snapshots: `snapshot_<steps>.pt` at the first episode boundary after each multiple of
 `snapshot_every` environment steps, and `final.pt` when training ends. An episode lasts T
 steps, so a snapshot can be up to T - 1 steps late. The step count is stored in the file.
 
-Config keys: name, setting, seed, num_train_steps, num_parallel_episodes, mem_capacity,
-epsilon_start, epsilon_decay, epsilon_end, dqn_learning_rate, gamma, dqn_batch_size,
-dqn_burn_in, target_net_update_freq, snapshot_every, and optionally device ("cuda:0").
+Config keys: name, setting (or settings, a list, for condition M), seed, num_train_steps,
+num_parallel_episodes, mem_capacity, epsilon_start, epsilon_decay, epsilon_end,
+dqn_learning_rate, gamma, dqn_batch_size, dqn_burn_in, target_net_update_freq,
+snapshot_every, and optionally device ("cuda:0").
 """
 import argparse
 import json
@@ -28,7 +30,7 @@ import torch
 from activemri.baselines import DDQNTrainer
 from study import seeding
 from study.evaluate import _git
-from study.settings import SETTINGS
+from study.settings import settings_from_config
 
 
 class SnapshotTrainer(DDQNTrainer):
@@ -67,7 +69,11 @@ def main():
     with open(args.config) as f:
         cfg = json.load(f)
 
-    setting = SETTINGS[cfg["setting"]]
+    settings = settings_from_config(cfg)
+    # Recorded before training starts: the manifest is written at the end, and the checkout
+    # may have changed by then.
+    git_commit = _git("rev-parse", "HEAD")
+    uncommitted = bool(_git("status", "--porcelain", "--untracked-files=no"))
     out_dir = Path(os.path.expanduser(args.out_root)) / cfg["name"]
     out_dir.mkdir(parents=True, exist_ok=True)
     seeding.seed_everything(cfg["seed"])
@@ -76,18 +82,23 @@ def main():
 
     # val and test are the same small split: training only needs the training data, and
     # loading each extra split means opening every file in the validation folder.
-    env = StudyEnv(
-        setting,
+    env_args = dict(
         num_parallel_episodes=cfg["num_parallel_episodes"],
         val_split="val_sub10",
         test_split="val_sub10",
         load_train=True,
     )
+    if len(settings) == 1:
+        env = StudyEnv(settings[0], **env_args)
+    else:
+        from study.mixed import MixedEnv
+
+        env = MixedEnv(settings, **env_args)
     env.seed(cfg["seed"])
 
     options = argparse.Namespace(
         checkpoints_dir=str(out_dir),
-        budget=setting.budget,
+        budget=max(s.budget for s in settings),
         seed=cfg["seed"],
         num_train_steps=cfg["num_train_steps"],
         mem_capacity=cfg["mem_capacity"],
@@ -121,8 +132,8 @@ def main():
 
     manifest = {
         "config": cfg,
-        "git_commit": _git("rev-parse", "HEAD"),
-        "uncommitted_changes": bool(_git("status", "--porcelain", "--untracked-files=no")),
+        "git_commit": git_commit,
+        "uncommitted_changes": uncommitted,
         "host": socket.gethostname(),
         "pbs_job_id": os.environ.get("PBS_JOBID"),
         "torch": torch.__version__,
@@ -131,6 +142,9 @@ def main():
         "episodes": trainer.episode,
         "run_time_seconds": round(time.time() - start),
     }
+    if len(settings) > 1:
+        manifest["steps_by_setting"] = env.steps_by_setting
+        manifest["episodes_by_setting"] = env.episodes_by_setting
     with open(str(out_dir / "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2, sort_keys=True)
 

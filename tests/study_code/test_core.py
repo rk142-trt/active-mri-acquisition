@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from study import checks, evaluate, metrics, pilot, snapshot_configs, subsets
-from study.settings import SETTINGS, Setting
+from study.settings import SETTINGS, Setting, settings_from_config
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -282,3 +282,20 @@ def test_snapshot_configs_are_written_once_for_every_saved_policy(tmp_path):
     assert snapshot_configs.write_configs("S15_seed1", "s15", ckpt, out) == []  # nothing new
     with pytest.raises(ValueError):
         snapshot_configs.write_configs("S15_seed1", "s99", ckpt, out)
+
+
+def test_settings_from_config():
+    assert [x.name for x in settings_from_config({"setting": "s15"})] == ["s15"]
+    assert [x.name for x in settings_from_config({"settings": ["s15", "s35"]})] == ["s15", "s35"]
+    for bad in [{}, {"setting": "s15", "settings": ["s15", "s35"]}, {"settings": ["s15", "s15"]}]:
+        with pytest.raises(ValueError):
+            settings_from_config(bad)
+    with pytest.raises(KeyError):
+        settings_from_config({"setting": "s99"})
+
+
+def test_training_configs_name_valid_settings():
+    for path in (REPO_ROOT / "configs/study/train").glob("*.json"):
+        cfg = json.loads(path.read_text())
+        assert cfg["name"] == path.stem
+        settings_from_config(cfg)

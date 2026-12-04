@@ -29,3 +29,13 @@ SETTINGS = {
     "s25": Setting("s25", init_cols_per_side=25, budget=50),
     "s35": Setting("s35", init_cols_per_side=35, budget=30),
 }
+
+
+def settings_from_config(cfg):
+    """Settings named in a training config: "setting" (one name) or "settings" (a list)."""
+    if ("setting" in cfg) == ("settings" in cfg):
+        raise ValueError('A training config needs exactly one of "setting" and "settings"')
+    names = cfg["settings"] if "settings" in cfg else [cfg["setting"]]
+    if len(set(names)) != len(names):
+        raise ValueError("Setting listed twice: {}".format(names))
+    return [SETTINGS[name] for name in names]

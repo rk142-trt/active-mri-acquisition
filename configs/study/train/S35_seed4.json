@@ -1,0 +1,17 @@
+{
+  "dqn_batch_size": 2,
+  "dqn_burn_in": 1000,
+  "dqn_learning_rate": 0.0001,
+  "epsilon_decay": 40000,
+  "epsilon_end": 0.01,
+  "epsilon_start": 1.0,
+  "gamma": 0.5,
+  "mem_capacity": 10000,
+  "name": "S35_seed4",
+  "num_parallel_episodes": 2,
+  "num_train_steps": 200000,
+  "seed": 4,
+  "setting": "s35",
+  "snapshot_every": 25000,
+  "target_net_update_freq": 5000
+}

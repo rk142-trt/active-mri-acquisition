@@ -1,0 +1,20 @@
+{
+  "dqn_batch_size": 2,
+  "dqn_burn_in": 100,
+  "dqn_learning_rate": 0.0001,
+  "epsilon_decay": 100,
+  "epsilon_end": 0.01,
+  "epsilon_start": 1.0,
+  "gamma": 0.5,
+  "mem_capacity": 200,
+  "name": "smoke_train_m",
+  "num_parallel_episodes": 2,
+  "num_train_steps": 300,
+  "seed": 1,
+  "settings": [
+    "s15",
+    "s35"
+  ],
+  "snapshot_every": 100,
+  "target_net_update_freq": 100
+}
