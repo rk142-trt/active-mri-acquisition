@@ -1,0 +1,13 @@
+{
+  "data_seed": 1,
+  "mode": "test",
+  "name": "test_random2_s15",
+  "num_parallel_episodes": 8,
+  "policy": {
+    "kind": "random",
+    "seed": 2
+  },
+  "run_seed": 2,
+  "setting": "s15",
+  "split": "test"
+}

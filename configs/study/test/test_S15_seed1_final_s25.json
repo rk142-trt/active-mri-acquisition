@@ -1,0 +1,13 @@
+{
+  "data_seed": 1,
+  "mode": "test",
+  "name": "test_S15_seed1_final_s25",
+  "num_parallel_episodes": 8,
+  "policy": {
+    "checkpoint": "~/checkpoints/S15_seed1/final.pt",
+    "kind": "ddqn"
+  },
+  "run_seed": 1,
+  "setting": "s25",
+  "split": "test"
+}
