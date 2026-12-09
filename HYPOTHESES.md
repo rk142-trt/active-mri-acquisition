@@ -66,3 +66,37 @@ snapshot is evaluated. Also, if the 100,000-step S15 policy already has a CI low
 * 3 Dec, at 17:41:  released policy at s35 against random (seed 1) evaluated on val_sub10. Obtained gain +0.0056, with 95% CI [+0.0042, +0.0070].
 
 No pilot snapshot or main run has been opened at this time. 
+
+## Decided 5 December 2026, after the pilot verdict is released and before any main result is opened
+Results opened since first commit:
+
+1. 4 Dec, at 23:39: S15_seed1 evaluated on val_sub10 at s15 (100k steps, snapshot at 100,030). Acquired gain as +0.00318 with 95% CI as [+0.00276, +0.00371]. The lower
+bound is above zero, so the early-read rule was applied and the remaining ten runs were submitted at 23:42. M_seed1 was also submitted with them, and the S35 and M runs were left on the queue pending
+the verdict.
+2. 4 Dec, 23:39: S15_seed1 final (200,060 steps) at s15 gave gain as +0.00546 with CI [+0.00434,+0.00661].
+3. 5 Dec, 00:48: S35_seed1 final (200,010 steps) at s35 gave gain as +0.00099 with CI [+0.00057, +0.00141].
+4. The released policy at s15 on val_sub10 has the gain +0.01414 with CI [+0.01095, +0.01751]. 25% of it is 0.00354 (4 Dec, after the first commit, and before any pilot snapshot is opened).
+5. Hence, the pilot call is decided to be a PASS, and the pilot runs are taken as seed 1 of S15 and S35.
+6. At this time, no main run, no snapshot at a setting other than its training setting, and no test-set result has been opened.
+
+## Seeds
+Each condition is trained on seeds 1 to 4. If compute was short, it was planned to drop to three seeds. However, compute was readily available via the Imperial CX3 HPC cluster.
+6 of the 10 main runs ran at the same time on Dec 5. Four seeds matter for H2, because with 4 against 4, the smallest possible one-sided permutation p-value is 1/70 = 0.014. With 3 against 3,
+this is 1/20 = 0.05, which is only reached by perfect separation.
+
+## Evaluation set
+The main results use the fastMRI knee test set, which contains 49 volumes (a total of 1,851 images). The design used the full test set if at least four GPUs ran concurrently. Each trained policy is then
+evaluated greedily, from its final snapshot, at s15, s25, and s35. val_sub10 is only used for the pilot and the learning curves, so no main claim arises from images that helped guide a decision.
+
+## Random baseline
+The gain is measured against the random policies with seeds 1,2, and 3. For each image, the three random AUCs are averaged, and the average is subtracted from the policy's AUC. Regret is the difference between
+two gains on the same images. This way, the random term cancels out, and the primary endpoint does not depend on it.
+
+## Statistics
+Every estimate gets a 95% percentile CI from a hierarchical bootstrap method with 10,000 resamples. Each resample draws image volumes with replacement, and utilises the same volumes for every policy to allow
+the comparisons to be paired. It then draws seeds with replacement within each condition. This hence covers both sources of variation, the images and the training runs. Note that per-seed CIs and the standard
+deviation across seeds are reported alongside to show which of the sources dominates.
+
+## Added analyses (not part of H1-H5, not Holm corrected, reported with respective CIs)
+1. M's gain at s15 and at s35 is compared with the 100k snapshots of S15 and S35 at those settings, per seed on the test. This is done to separate the effect of mixing from the effect of halving the budget.
+2. Regret is also measured against the best condition of each setting, not only the own-setting specialist.
