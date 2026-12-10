@@ -41,3 +41,27 @@ def test_write_leaves_existing_files_alone(tmp_path):
     (tmp_path / (configs[0]["name"] + ".json")).write_text("{}")
     assert test_configs.write_configs(configs, tmp_path) == []
     assert json.loads((tmp_path / (configs[0]["name"] + ".json")).read_text()) == {}
+
+
+def test_batch4_configs_are_learned_policies_only_and_do_not_collide():
+    b8 = test_configs.main_configs()
+    b4 = test_configs.main_configs(batch=4)
+    assert len(b4) == 3 * 12  # final snapshots only
+    for c in b4:
+        assert c["num_parallel_episodes"] == 4
+        assert c["name"].endswith("_b4") and "_final_" in c["name"]
+        assert c["policy"]["kind"] == "ddqn" and "legacy_offset" not in c["policy"]
+    assert not {c["name"] for c in b4} & {c["name"] for c in b8}
+    twin = {c["name"][:-3]: c for c in b4}
+    for c in b8:
+        if c["name"] in twin:  # same policy, setting and data. only the batch differs
+            other = dict(twin[c["name"]], name=c["name"], num_parallel_episodes=8)
+            assert other == c
+
+
+def test_snapshot_100k_batch4_suffix(tmp_path):
+    (tmp_path / "S15_seed1").mkdir()
+    (tmp_path / "S15_seed1" / "snapshot_0100030.pt").write_text("x")
+    (cfg,) = test_configs.snapshot_100k_configs(str(tmp_path), batch=4)
+    assert cfg["name"] == "test_S15_seed1_snapshot_0100030_s15_b4"
+    assert cfg["num_parallel_episodes"] == 4
