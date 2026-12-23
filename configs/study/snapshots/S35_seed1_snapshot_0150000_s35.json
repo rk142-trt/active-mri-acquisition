@@ -1,0 +1,13 @@
+{
+  "data_seed": 1,
+  "mode": "val",
+  "name": "S35_seed1_snapshot_0150000_s35",
+  "num_parallel_episodes": 4,
+  "policy": {
+    "checkpoint": "~/checkpoints/S35_seed1/snapshot_0150000.pt",
+    "kind": "ddqn"
+  },
+  "run_seed": 1,
+  "setting": "s35",
+  "split": "val_sub10"
+}
