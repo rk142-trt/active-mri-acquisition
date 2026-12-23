@@ -43,16 +43,18 @@ def test_write_leaves_existing_files_alone(tmp_path):
     assert json.loads((tmp_path / (configs[0]["name"] + ".json")).read_text()) == {}
 
 
-def test_batch4_configs_are_learned_policies_only_and_do_not_collide():
+def test_batch4_configs_are_final_snapshots_and_released_policy_and_do_not_collide():
     b8 = test_configs.main_configs()
     b4 = test_configs.main_configs(batch=4)
-    assert len(b4) == 3 * 12  # final snapshots only
+    assert len(b4) == 3 * (12 + 1)  # final snapshots and the released policy, no random policies
     for c in b4:
         assert c["num_parallel_episodes"] == 4
-        assert c["name"].endswith("_b4") and "_final_" in c["name"]
-        assert c["policy"]["kind"] == "ddqn" and "legacy_offset" not in c["policy"]
+        assert c["name"].endswith("_b4") and c["policy"]["kind"] == "ddqn"
+        assert ("legacy_offset" in c["policy"]) == ("released" in c["name"])
+        assert "released" in c["name"] or "_final_" in c["name"]
     assert not {c["name"] for c in b4} & {c["name"] for c in b8}
     twin = {c["name"][:-3]: c for c in b4}
+    assert set(twin) <= {c["name"] for c in b8}  # every batch 4 config has a batch 8 twin
     for c in b8:
         if c["name"] in twin:  # same policy, setting and data. only the batch differs
             other = dict(twin[c["name"]], name=c["name"], num_parallel_episodes=8)

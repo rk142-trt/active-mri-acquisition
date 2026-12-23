@@ -328,15 +328,16 @@ def report(data, n_boot, seed=0):
     return rows
 
 
-def seed_rows(data):
+def seed_rows(data, used):
     """Gain of every trained seed with its own CI over volumes only, which shows how far one seed
-    is from the others compared with how uncertain a single seed's gain is."""
+    is from the others compared with how uncertain a single seed's gain is. used[c] lists the seed
+    number of each row of data[c], so a seed that load left out does not shift the numbering."""
     rows = []
     for c in data:
         for s, per_seed in data[c].items():
-            for i, volume_gains in enumerate(per_seed):
+            for seed, volume_gains in zip(used[c], per_seed):
                 mean, low, high = metrics.bootstrap_ci(volume_gains)
-                rows.append((c, s, i, mean, low, high))
+                rows.append((c, s, seed, mean, low, high))
     return rows
 
 
@@ -371,8 +372,8 @@ def main():
         writer.writerows(rows)
     with open(os.path.join(args.out, "gain_by_seed.csv"), "w") as f:
         writer = csv.writer(f)
-        writer.writerow(["condition", "setting", "seed_index", "gain", "ci_low", "ci_high"])
-        writer.writerows(seed_rows(data))
+        writer.writerow(["condition", "setting", "seed", "gain", "ci_low", "ci_high"])
+        writer.writerows(seed_rows(data, used))
 
 
 if __name__ == "__main__":

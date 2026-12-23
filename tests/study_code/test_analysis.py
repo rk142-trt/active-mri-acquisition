@@ -1,4 +1,4 @@
-"""Tests for study.analysis on synthetic runs (no torch, GPU or data needed)."""
+"""Tests for study.analysis done on synthetic runs. No torch or GPU is required."""
 import csv
 import sys
 from pathlib import Path
@@ -141,6 +141,11 @@ def test_report_and_command_line_write_the_tables(tmp_path, monkeypatch):
     assert any("extra: G(M) - G(S15, 100k) at s15" in n for n in names)
     seed_rows = (out / "gain_by_seed.csv").read_text().splitlines()
     assert len(seed_rows) == 1 + 3 * 3 * 2 + 1 + 1  # three conditions, three settings, two seeds, two snapshots
+    with open(str(out / "gain_by_seed.csv")) as f:
+        by_seed = list(csv.DictReader(f))
+    assert {r["seed"] for r in by_seed if r["condition"] == "M"} == {"1", "2"}
+    # the S35 snapshot is seed 2, the first and only row of its condition, so it must not read 0
+    assert {r["seed"] for r in by_seed if r["condition"] == "S35_100k"} == {"2"}
 
 
 def test_conditions_option_never_reads_the_excluded_condition(tmp_path, monkeypatch, capsys):

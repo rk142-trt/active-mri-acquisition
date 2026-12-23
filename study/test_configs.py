@@ -2,7 +2,7 @@
 
 python -m study.test_configs   # random, released policy, final snapshots (1)
 python -m study.test_configs --snapshots_100k  # 100k-step snapshots of S15 and S35 (2)
-python -m study.test_configs --batch 4   # final snapshots again, for 24 GB cards (3)
+python -m study.test_configs --batch 4   # final snapshots and released policy again, for 24 GB cards (3)
 
 Again, snapshots here refer to the weights-only checkpoints saved during training, in snapshot_<steps>.pt.
 final.pt is the checkpoint saved when the training ends (the "final" snapshot).
@@ -17,9 +17,10 @@ settings. The second form (2) looks in ~/checkpoints for the first snapshot at o
 steps of S15 (evaluated at s15) and of S35 (evaluated at s35).
 
 Note that batch 8 needs a card with at least 40 GB, so these configs cannot run on an RTX6000. With
---batch 4, the learned policies fit in 24 GB, but run about three times slower. Random and
-released policies are only written at batch 8. The batch 8 random policies run on any card, whereas the released policies
-need the L40S or any other large-RAM card (NOT the RTX6000s).
+--batch 4, the learned policies fit in 24 GB, but run about three times slower. The released
+policy is also written at batch 4, so that it can run on an RTX6000 as well; its batch 8 configs
+should then not be run, because a policy is evaluated at one batch size only. Random policies are
+only written at batch 8, since they run on any card.
 """
 import argparse
 import json
@@ -53,8 +54,8 @@ def main_configs(batch=8):
                 policy = {"kind": "random", "seed": seed}
                 name = "test_random{}_{}".format(seed, setting)
                 configs.append(_config(name, setting, policy, seed))
-            policy = {"kind": "ddqn", "checkpoint": RELEASED, "legacy_offset": 15}
-            configs.append(_config("test_released_" + setting, setting, policy))
+        policy = {"kind": "ddqn", "checkpoint": RELEASED, "legacy_offset": 15}
+        configs.append(_config("test_released_" + setting, setting, policy, batch=batch))
         for condition in CONDITIONS:
             for seed in SEEDS:
                 run = "{}_seed{}".format(condition, seed)
